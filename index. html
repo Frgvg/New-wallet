@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1220" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>My Wallet</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0b1220; --card:#141f35; --card-2:#1c2a45; --line:#243353;
+    --text:#e9eefb; --muted:#8ba0c4; --green:#22c55e; --red:#f0506e;
+    --accent:#4f8cff; --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    overscroll-behavior-y:contain;
+  }
+  .app{max-width:480px;margin:0 auto;padding:16px 16px calc(110px + env(safe-area-inset-bottom));}
+
+  /* ---------- header ---------- */
+  .top{
+    background:linear-gradient(160deg,#1b2c4d,#131d33);
+    border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:16px;
+  }
+  .top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .balance{font-size:30px;font-weight:700;margin-top:6px;letter-spacing:-.02em;word-break:break-all}
+  .currency-tag{display:inline-block;margin-top:8px;font-size:11px;font-weight:700;letter-spacing:.08em;
+    color:var(--accent);background:rgba(79,140,255,.12);border:1px solid rgba(79,140,255,.3);
+    border-radius:999px;padding:3px 9px}
+  .icon-btn{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);
+    width:42px;height:42px;border-radius:13px;font-size:19px;cursor:pointer;display:grid;place-items:center}
+  .icon-btn:active{transform:scale(.94)}
+  .chips{display:flex;gap:10px;margin-top:16px}
+  .chip{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;
+    padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+  .chip-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .chip-val{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .green{color:var(--green)} .red{color:var(--red)}
+
+  /* ---------- tabs / filters ---------- */
+  .tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px}
+  .tab{flex:1;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;font-weight:600;
+    padding:10px;border-radius:11px;cursor:pointer}
+  .tab.active{background:var(--card-2);color:var(--text)}
+
+  .filters{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+  .filter{background:var(--card);border:1px solid var(--line);color:var(--muted);font:inherit;font-size:13px;
+    padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+  .filter.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  /* ---------- transaction list ---------- */
+  .day{font-size:12px;color:var(--muted);margin:16px 4px 8px;text-transform:uppercase;letter-spacing:.06em}
+  .tx{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);padding:12px;margin-bottom:8px}
+  .tx-icon{width:40px;height:40px;border-radius:12px;background:var(--card-2);display:grid;place-items:center;
+    font-size:18px;flex:none}
+  .tx-main{flex:1;min-width:0}
+  .tx-cat{font-size:14px;font-weight:600}
+  .tx-note{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx-amt{font-size:13px;font-weight:700;white-space:nowrap}
+  .tx-amt.income{color:var(--green)} .tx-amt.expense{color:var(--red)}
+  .tx-del{background:none;border:0;color:var(--muted);font-size:20px;line-height:1;padding:4px 6px;
+    cursor:pointer;border-radius:8px}
+  .tx-del:active{background:rgba(255,255,255,.08)}
+  .empty{text-align:center;color:var(--muted);font-size:14px;padding:48px 16px;line-height:1.6}
+
+  /* ---------- stats ---------- */
+  .stat-row{margin-bottom:14px}
+  .stat-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;gap:10px}
+  .stat-name{display:flex;gap:8px;align-items:center}
+  .bar{height:8px;background:var(--card-2);border-radius:999px;overflow:hidden}
+  .bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#5b95ff,#7bb0ff)}
+
+  /* ---------- FAB ---------- */
+  .fab{
+    position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));
+    right:max(20px, calc(50% - 220px));
+    width:60px;height:60px;border-radius:50%;border:0;
+    background:linear-gradient(145deg,#5b95ff,#3a6fe0);color:#fff;font-size:30px;line-height:1;
+    box-shadow:0 10px 24px rgba(79,140,255,.45);cursor:pointer;z-index:20;
+  }
+  .fab:active{transform:scale(.95)}
+
+  /* ---------- bottom sheet ---------- */
+  .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;
+    transition:opacity .2s;z-index:30}
+  .backdrop.show{opacity:1;pointer-events:auto}
+  .sheet{
+    position:fixed;left:50%;bottom:0;width:100%;max-width:480px;transform:translate(-50%,105%);
+    background:var(--card);border:1px solid var(--line);border-bottom:0;
+    border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));
+    transition:transform .28s cubic-bezier(.32,.72,0,1);z-index:40;
+  }
+  .sheet.open{transform:translate(-50%,0)}
+  .sheet-handle{width:40px;height:4px;background:#33456b;border-radius:2px;margin:0 auto 14px}
+
+  .seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px}
+  .seg-btn{flex:1;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;font-weight:600;
+    padding:9px;border-radius:9px;cursor:pointer}
+  .seg-btn.active{background:var(--card-2);color:var(--text)}
+
+  .field{display:block;margin-bottom:12px}
+  .field > span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:.04em}
+  .field input,.field select{
+    width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;
+    color:var(--text);font:inherit;font-size:16px;padding:12px;outline:none;
+    appearance:none;-webkit-appearance:none;
+  }
+  .field input:focus,.field select:focus{border-color:var(--accent)}
+  #amount{font-size:22px;font-weight:700;text-align:center}
+
+  .sheet-actions{display:flex;gap:10px;margin-top:6px}
+  .btn{flex:1;border:0;border-radius:14px;font:inherit;font-size:15px;font-weight:600;padding:14px;cursor:pointer}
+  .btn.primary{background:linear-gradient(145deg,#5b95ff,#3a6fe0);color:#fff}
+  .btn.ghost{background:var(--card-2);color:var(--text)}
+  .btn.danger{background:rgba(240,80,110,.15);color:#ff8095;border:1px solid rgba(240,80,110,.4)}
+
+  /* ---------- admin overlay ---------- */
+  .admin{
+    position:fixed;inset:0;background:var(--bg);z-index:60;overflow-y:auto;
+    transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);
+    padding-bottom:calc(30px + env(safe-area-inset-bottom));
+  }
+  .admin.show{transform:none}
+  .admin-header{
+    position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;
+    padding:16px;background:rgba(11,18,32,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  }
+  .admin-header h2{margin:0;font-size:19px}
+  .admin-body{max-width:480px;margin:0 auto;padding:16px}
+  .admin-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-bottom:14px}
+  .admin-card h3{margin:0 0 10px;font-size:15px;letter-spacing:.02em}
+  .hint{font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 12px}
+  .admin-card .btn{width:100%;margin-top:10px;flex:none}
+
+  .pin-box{max-width:340px;margin:14vh auto 0;text-align:center;padding:0 16px}
+  .pin-box h2{margin:0 0 6px;font-size:20px}
+  .pin-box p{color:var(--muted);font-size:13px;margin:0 0 18px;line-height:1.5}
+  .pin-input{width:100%;text-align:center;font-size:26px;letter-spacing:.4em;padding:14px;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--text);
+    outline:none;margin-bottom:12px}
+  .pin-input:focus{border-color:var(--accent)}
+  .pin-error{color:var(--red);font-size:13px;min-height:18px;margin:10px 0 0}
+
+  .cat-group{margin-bottom:14px}
+  .cat-group-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+  .cat-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .cat-ico{font-size:18px;width:26px;text-align:center;flex:none}
+  .cat-name{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cat-use{font-size:11px;color:var(--muted);background:var(--card-2);border-radius:999px;
+    padding:2px 8px;flex:none}
+  .cat-del{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:2px 6px;border-radius:8px}
+  .cat-del:active{background:rgba(255,255,255,.08)}
+
+  .add-row{display:flex;gap:8px;margin-top:12px}
+  .add-row select{flex:0 0 110px}
+  .add-row input{flex:1;min-width:0}
+  .add-row select,.add-row input{
+    background:var(--bg);border:1px solid var(--line);border-radius:11px;color:var(--text);
+    font:inherit;font-size:14px;padding:10px;outline:none;appearance:none;-webkit-appearance:none;
+  }
+  .add-row input:focus,.add-row select:focus{border-color:var(--accent)}
+  #newCatIcon{flex:0 0 56px;text-align:center}
+  .btn.small{padding:11px;font-size:14px;margin-top:0;width:auto;flex:0 0 auto}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="top">
+    <div class="top-row">
+      <div style="min-width:0">
+        <div class="label">Total balance</div>
+        <div class="balance" id="balance">—</div>
+        <span class="currency-tag" id="currencyTag">USD</span>
+      </div>
+      <button class="icon-btn" id="adminBtn" aria-label="Admin panel">⚙️</button>
+    </div>
+    <div class="chips">
+      <div class="chip"><span class="chip-label">Income</span><span class="chip-val green" id="totalIn">—</span></div>
+      <div class="chip"><span class="chip-label">Expenses</span><span class="chip-val red" id="totalOut">—</span></div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="tx">Transactions</button>
+    <button class="tab" data-tab="stats">Statistics</button>
+  </nav>
+
+  <section id="view-tx">
+    <div class="filters">
+      <button class="filter active" data-filter="all">All</button>
+      <button class="filter" data-filter="income">Income</button>
+      <button class="filter" data-filter="expense">Expenses</button>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section id="view-stats" hidden>
+    <div id="stats"></div>
+  </section>
+</div>
+
+<button class="fab" id="fab" aria-label="Add transaction">+</button>
+
+<div class="backdrop" id="backdrop"></div>
+
+<!-- ================= ADD TRANSACTION SHEET ================= -->
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="New transaction">
+  <div class="sheet-handle"></div>
+  <form id="form">
+    <div class="seg">
+      <button type="button" class="seg-btn active" data-type="expense">Expense</button>
+      <button type="button" class="seg-btn" data-type="income">Income</button>
+    </div>
+
+    <label class="field">
+      <span>Amount</span>
+      <input id="amount" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" required>
+    </label>
+
+    <label class="field">
+      <span>Category</span>
+      <select id="category"></select>
+    </label>
+
+    <label class="field">
+      <span>Note (optional)</span>
+      <input id="note" type="text" maxlength="60" placeholder="e.g. Lunch with team" autocomplete="off">
+    </label>
+
+    <label class="field">
+      <span>Date</span>
+      <input id="date" type="date" required>
+    </label>
+
+    <div class="sheet-actions">
+      <button type="button" class="btn ghost" id="cancel">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</div>
+
+<!-- ================= ADMIN OVERLAY ================= -->
+<div class="admin" id="admin" role="dialog" aria-modal="true" aria-label="Admin panel">
+  <div class="admin-header">
+    <h2>🔐 Admin</h2>
+    <button class="icon-btn" id="adminClose" aria-label="Close">✕</button>
+  </div>
+
+  <div class="admin-body">
+    <!-- PIN gate -->
+    <div class="pin-box" id="pinGate">
+      <h2>Enter PIN</h2>
+      <p>Admin access is protected.<br>Default PIN is <b>1234</b> — change it after unlocking.</p>
+      <input class="pin-input" id="pinInput" type="password" inputmode="numeric"
+             maxlength="8" placeholder="••••" autocomplete="off">
+      <button class="btn primary" id="pinSubmit">Unlock</button>
+      <div class="pin-error" id="pinError"></div>
+    </div>
+
+    <!-- Real admin content -->
+    <div id="adminContent" hidden>
+
+      <section class="admin-card">
+        <h3>💱 Currency</h3>
+        <p class="hint">Display currency for the whole wallet (all world currencies).
+          Amounts already saved are <b>not converted</b>, only the symbol/format changes.</p>
+        <label class="field">
+          <span>Select currency</span>
+          <select id="currencySelect"></select>
+        </label>
+        <button class="btn primary" id="saveCurrency">Apply currency</button>
+      </section>
+
+      <section class="admin-card">
+        <h3>🏷️ Categories</h3>
+        <p class="hint">Delete a category anytime — past transactions keep their original label.</p>
+        <div id="catList"></div>
+        <div class="add-row">
+          <select id="newCatType">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+          <input id="newCatIcon" maxlength="4" placeholder="🍔">
+          <input id="newCatName" maxlength="24" placeholder="Category name">
+          <button class="btn primary small" id="addCat">Add</button>
+        </div>
+      </section>
+
+      <section class="admin-card">
+        <h3>📊 Data</h3>
+        <p class="hint" id="dataSummary">—</p>
+        <button class="btn ghost" id="exportJson">Export JSON backup</button>
+        <button class="btn ghost" id="exportCsv">Export CSV</button>
+        <button class="btn ghost" id="importBtn">Import JSON backup</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+        <button class="btn danger" id="wipeTx">Delete all transactions</button>
+        <button class="btn danger" id="resetAll">Reset everything</button>
+      </section>
+
+      <section class="admin-card">
+        <h3>🔑 Security</h3>
+        <label class="field">
+          <span>New admin PIN (4–8 digits)</span>
+          <input id="newPin" type="password" inputmode="numeric" maxlength="8" placeholder="••••">
+        </label>
+        <button class="btn primary" id="savePin">Change PIN</button>
+      </section>
+
+      <p class="hint" style="text-align:center">My Wallet · local storage only · IndexedDB</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1. DEFAULTS
+   ========================================================= */
+const DB_NAME = 'wallet-db';
+const DB_VERSION = 2;
+const STORE_TX = 'transactions';
+const STORE_SETTINGS = 'settings';
+
+const DEFAULT_CATEGORIES = {
+  expense: [
+    { id:'food',      name:'Food',      icon:'🍔' },
+    { id:'transport', name:'Transport', icon:'🚌' },
+    { id:'bills',     name:'Bills',     icon:'🧾' },
+    { id:'shopping',  name:'Shopping',  icon:'🛍️' },
+    { id:'health',    name:'Health',    icon:'💊' },
+    { id:'fun',       name:'Fun',       icon:'🎉' },
+    { id:'other-e',   name:'Other',     icon:'📦' }
+  ],
+  income: [
+    { id:'salary',    name:'Salary',    icon:'💼' },
+    { id:'business',  name:'Business',  icon:'🏪' },
+    { id:'gift',      name:'Gift',      icon:'🎁' },
+    { id:'other-i',   name:'Other',     icon:'📦' }
+  ]
+};
+
+/* Fallback list of world currencies (used if Intl.supportedValuesOf is missing) */
+const FALLBACK_CURRENCIES = (
+  'AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BOV BRL BSD BTN ' +
+  'BWP BYN BZD CAD CDF CHE CHF CHW CLF CLP CNY COP COU CRC CUC CUP CVE CZK DJF DKK DOP DZD EGP ' +
+  'ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HRK HTG HUF IDR ILS INR IQD IRR ' +
+  'ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD ' +
+  'MMK MNT MOP MRU MUR MVR MWK MXN MXV MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR ' +
+  'PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SLL SOS SRD SSP STN SVC SYP SZL ' +
+  'THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD USN UYI UYU UYW UZS VED VES VND VUV WST XAF ' +
+  'XAG XAU XBA XBB XBC XBD XCD XDR XOF XPD XPF XPT XSU XTS XUA XXX YER ZAR ZMW ZWL'
+).split(' ');
+
+/* =========================================================
+   2. DATABASE
+   ========================================================= */
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE_TX)) {
+        const s = d.createObjectStore(STORE_TX, { keyPath: 'id', autoIncrement: true });
+        s.createIndex('date', 'date');
+        s.createIndex('type', 'type');
+      }
+      if (!d.objectStoreNames.contains(STORE_SETTINGS)) {
+        d.createObjectStore(STORE_SETTINGS, { keyPath: 'key' });
+      }
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function wrap(req) {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+const txStore   = (m) => db.transaction(STORE_TX, m).objectStore(STORE_TX);
+const setStore  = (m) => db.transaction(STORE_SETTINGS, m).objectStore(STORE_SETTINGS);
+
+const dbAdd     = (t) => wrap(txStore('readwrite').add(t));
+const dbGetAll  = ()  => wrap(txStore('readonly').getAll());
+const dbDelete  = (id) => wrap(txStore('readwrite').delete(id));
+const dbClearTx = ()  => wrap(txStore('readwrite').clear());
+
+const getSetting = (k) => wrap(setStore('readonly').get(k)).then(r => r ? r.value : undefined);
+const setSetting = (k, v) => wrap(setStore('readwrite').put({ key: k, value: v }));
+const clearSettings = () => wrap(setStore('readwrite').clear());
+
+/* =========================================================
+   3. STATE
+   ========================================================= */
+const state = {
+  currency: 'USD',
+  pin: '1234',
+  categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+  txs: []
+};
+
+let filter = 'all';
+let currentType = 'expense';
+let adminUnlocked = false;
+
+/* =========================================================
+   4. HELPERS
+   ========================================================= */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+let fmtCache = null, fmtCurrency = null;
+
+function money(n) {
+  try {
+    if (fmtCurrency !== state.currency) {
+      fmtCurrency = state.currency;
+      fmtCache = new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency: state.currency
+      });
+    }
+    return fmtCache.format(n);
+  } catch (e) {
+    return state.currency + ' ' + Number(n).toFixed(2);
+  }
+}
+
+let displayNames = null;
+try {
+  displayNames = new Intl.DisplayNames([navigator.language || 'en'], { type: 'currency' });
+} catch (e) { displayNames = null; }
+
+function currencyName(code) {
+  try { return displayNames ? displayNames.of(code) : code; }
+  catch (e) { return code; }
+}
+
+function allCurrencies() {
+  try {
+    if (typeof Intl.supportedValuesOf === 'function') {
+      const list = Intl.supportedValuesOf('currency');
+      if (list && list.length) return [...list].sort();
+    }
+  } catch (e) { /* ignore */ }
+  return FALLBACK_CURRENCIES.slice().sort();
+}
+
+function todayISO() {
+  const d = new Date();
+  const off = d.getTimezoneOffset();
+  return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
+}
+
+function dayLabel(iso) {
+  if (iso === todayISO()) return 'Today';
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  const off = y.getTimezoneOffset();
+  const yesterday = new Date(y.getTime() - off * 60000).toISOString().slice(0, 10);
+  if (iso === yesterday) return 'Yesterday';
+  const [Y, M, D] = iso.split('-').map(Number);
+  return new Date(Y, M - 1, D).toLocaleDateString(undefined, {
+    day: 'numeric', month: 'short', year: 'numeric'
+  });
+}
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, c => (
+    { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]
+  ));
+}
+
+function catMap() {
+  const m = {};
+  state.categories.expense.forEach(c => m[c.id] = c);
+  state.categories.income.forEach(c => m[c.id] = c);
+  return m;
+}
+
+function txName(t) {
+  return t.catName || (catMap()[t.category] || {}).name || 'Other';
+}
+function txIcon(t) {
+  return t.catIcon || (catMap()[t.category] || {}).icon || '📦';
+}
+
+function download(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function csvEscape(v) {
+  const s = String(v === undefined || v === null ? '' : v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+/* =========================================================
+   5. RENDER
+   ========================================================= */
+function renderAll() {
+  renderSummary();
+  renderList();
+  renderStats();
+}
+
+function renderSummary() {
+  const income  = state.txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+  const expense = state.txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  $('#balance').textContent   = money(income - expense);
+  $('#totalIn').textContent   = money(income);
+  $('#totalOut').textContent  = money(expense);
+  $('#currencyTag').textContent = state.currency;
+  document.title = 'My Wallet · ' + state.currency;
+}
+
+function renderList() {
+  const list = $('#list');
+  const items = state.txs.filter(t => filter === 'all' || t.type === filter);
+
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">No transactions yet.<br>Tap <b>+</b> to add your first one.</div>';
+    return;
+  }
+
+  let html = '';
+  let lastDate = null;
+
+  for (const t of items) {
+    if (t.date !== lastDate) {
+      lastDate = t.date;
+      html += `<div class="day">${esc(dayLabel(t.date))}</div>`;
+    }
+    const sign = t.type === 'income' ? '+' : '−';
+    html += `
+      <div class="tx">
+        <div class="tx-icon">${esc(txIcon(t))}</div>
+        <div class="tx-main">
+          <div class="tx-cat">${esc(txName(t))}</div>
+          ${t.note ? `<div class="tx-note">${esc(t.note)}</div>` : ''}
+        </div>
+        <div class="tx-amt ${t.type}">${sign}${esc(money(t.amount))}</div>
+        <button class="tx-del" data-del="${t.id}" aria-label="Delete">×</button>
+      </div>`;
+  }
+  list.innerHTML = html;
+}
+
+function renderStats() {
+  const wrapEl = $('#stats');
+  const totals = {};
+
+  state.txs.filter(t => t.type === 'expense').forEach(t => {
+    const k = t.category || 'other';
+    if (!totals[k]) totals[k] = { name: txName(t), icon: txIcon(t), value: 0 };
+    totals[k].value += t.amount;
+  });
+
+  const rows = Object.entries(totals).sort((a, b) => b[1].value - a[1].value);
+  const sum = rows.reduce((s, [, v]) => s + v.value, 0);
+
+  if (!rows.length) {
+    wrapEl.innerHTML = '<div class="empty">No expenses recorded yet.<br>Statistics will appear here.</div>';
+    return;
+  }
+
+  wrapEl.innerHTML =
+    `<div class="day" style="margin-left:0">Expenses by category · ${esc(state.currency)}</div>` +
+    rows.map(([, v]) => {
+      const pct = sum ? (v.value / sum) * 100 : 0;
+      return `
+        <div class="stat-row">
+          <div class="stat-head">
+            <span class="stat-name">${esc(v.icon)} ${esc(v.name)}</span>
+            <span>${esc(money(v.value))} · ${pct.toFixed(0)}%</span>
+          </div>
+          <div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+        </div>`;
+    }).join('');
+}
+
+/* =========================================================
+   6. LOAD / ACTIONS
+   ========================================================= */
+async function loadSettings() {
+  let rows = [];
+  try { rows = await wrap(setStore('readonly').getAll()); } catch (e) { rows = []; }
+  const map = {};
+  rows.forEach(r => map[r.key] = r.value);
+
+  state.currency = map.currency || 'USD';
+  state.pin = map.pin || '1234';
+  state.categories =
+    (map.categories && Array.isArray(map.categories.expense) && Array.isArray(map.categories.income))
+      ? map.categories
+      : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+
+  fmtCurrency = null;
+}
+
+async function load() {
+  state.txs = (await dbGetAll()).sort((a, b) =>
+    a.date === b.date ? b.id - a.id : (a.date < b.date ? 1 : -1)
+  );
+  renderAll();
+}
+
+async function removeTx(id) {
+  if (!confirm('Delete this transaction?')) return;
+  await dbDelete(id);
+  await load();
+}
+
+function buildCategories(type) {
+  const select = $('#category');
+  select.innerHTML = state.categories[type]
+    .map(c => `<option value="${esc(c.id)}">${esc(c.icon)} ${esc(c.name)}</option>`)
+    .join('');
+}
+
+function setType(type) {
+  currentType = type;
+  $$('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+  buildCategories(type);
+}
+
+/* =========================================================
+   7. SHEET
+   ========================================================= */
+const sheet = $('#sheet');
+const backdrop = $('#backdrop');
+
+function openSheet() {
+  sheet.classList.add('open');
+  backdrop.classList.add('show');
+  setTimeout(() => $('#amount').focus(), 250);
+}
+
+function closeSheet() {
+  sheet.classList.remove('open');
+  backdrop.classList.remove('show');
+  $('#form').reset();
+  $('#date').value = todayISO();
+  setType('expense');
+}
+
+/* =========================================================
+   8. ADMIN
+   ========================================================= */
+const adminEl = $('#admin');
+
+function openAdmin() {
+  adminEl.classList.add('show');
+  adminEl.scrollTop = 0;
+  if (adminUnlocked) showAdminContent();
+  else showPinGate();
+}
+
+function closeAdmin() {
+  adminEl.classList.remove('show');
+  $('#pinInput').value = '';
+  $('#pinError').textContent = '';
+  $('#newPin').value = '';
+}
+
+function showPinGate() {
+  $('#pinGate').hidden = false;
+  $('#adminContent').hidden = true;
+  setTimeout(() => $('#pinInput').focus(), 250);
+}
+
+function showAdminContent() {
+  $('#pinGate').hidden = true;
+  $('#adminContent').hidden = false;
+  renderAdmin();
+}
+
+function tryUnlock() {
+  const v = $('#pinInput').value.trim();
+  if (v === state.pin) {
+    adminUnlocked = true;
+    $('#pinError').textContent = '';
+    showAdminContent();
+  } else {
+    $('#pinError').textContent = 'Wrong PIN. Try again.';
+    $('#pinInput').value = '';
+    $('#pinInput').focus();
+  }
+}
+
+function populateCurrencySelect() {
+  const sel = $('#currencySelect');
+  const list = allCurrencies();
+  sel.innerHTML = list.map(code =>
+    `<option value="${esc(code)}">${esc(code)} — ${esc(currencyName(code))}</option>`
+  ).join('');
+  sel.value = state.currency;
+}
+
+function renderCatList() {
+  const usage = {};
+  state.txs.forEach(t => { if (t.category) usage[t.category] = (usage[t.category] || 0) + 1; });
+
+  const html = ['expense', 'income'].map(type => {
+    const list = state.categories[type];
+    const rows = list.length
+      ? list.map(c => `
+          <div class="cat-row">
+            <span class="cat-ico">${esc(c.icon)}</span>
+            <span class="cat-name">${esc(c.name)}</span>
+            <span class="cat-use">${usage[c.id] || 0}</span>
+            <button class="cat-del" data-cat="${esc(c.id)}" data-type="${type}"
+                    aria-label="Delete category">×</button>
+          </div>`).join('')
+      : '<div class="hint" style="margin:0">None</div>';
+
+    return `<div class="cat-group">
+      <div class="cat-group-title">${type === 'expense' ? 'Expenses' : 'Income'}</div>
+      ${rows}
+    </div>`;
+  }).join('');
+
+  $('#catList').innerHTML = html;
+}
+
+function renderAdmin() {
+  populateCurrencySelect();
+
+  const income  = state.txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+  const expense = state.txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  $('#dataSummary').innerHTML =
+    `<b>${state.txs.length}</b> transactions stored · income <b>${esc(money(income))}</b> · ` +
+    `expenses <b>${esc(money(expense))}</b> · currency <b>${esc(state.currency)}</b>`;
+
+  renderCatList();
+  $('#newPin').value = '';
+}
+
+/* ---------- admin actions ---------- */
+async function applyCurrency() {
+  const code = $('#currencySelect').value;
+  if (!code || code === state.currency) return;
+  await setSetting('currency', code);
+  state.currency = code;
+  fmtCurrency = null;
+  renderAll();
+  renderAdmin();
+  alert('Currency set to ' + code + '.\nSaved amounts were not converted.');
+}
+
+async function addCategory() {
+  const type = $('#newCatType').value;
+  const name = $('#newCatName').value.trim();
+  const icon = $('#newCatIcon').value.trim() || '📦';
+
+  if (!name) { alert('Please enter a category name.'); return; }
+  if (state.categories[type].some(c => c.name.toLowerCase() === name.toLowerCase())) {
+    alert('That category already exists.'); return;
+  }
+
+  state.categories[type].push({
+    id: 'c' + Date.now() + Math.floor(Math.random() * 1000),
+    name, icon
+  });
+
+  await setSetting('categories', state.categories);
+  $('#newCatName').value = '';
+  $('#newCatIcon').value = '';
+  buildCategories(currentType);
+  renderAdmin();
+}
+
+async function deleteCategory(id, type) {
+  const used = state.txs.filter(t => t.category === id).length;
+  const msg = used
+    ? `This category is used by ${used} transaction(s).\nThey will keep their saved label. Delete?`
+    : 'Delete this category?';
+  if (!confirm(msg)) return;
+
+  state.categories[type] = state.categories[type].filter(c => c.id !== id);
+  await setSetting('categories', state.categories);
+  buildCategories(currentType);
+  renderAdmin();
+}
+
+async function exportJSON() {
+  const data = {
+    app: 'my-wallet',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    currency: state.currency,
+    categories: state.categories,
+    transactions: state.txs
+  };
+  download('wallet-backup-' + todayISO() + '.json', JSON.stringify(data, null, 2), 'application/json');
+}
+
+function exportCSV() {
+  const head = ['id', 'date', 'type', 'category', 'category_name', 'note', 'amount', 'currency'];
+  const rows = state.txs.map(t => [
+    t.id, t.date, t.type, t.category, txName(t), t.note || '', t.amount, state.currency
+  ]);
+  const csv = [head, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n');
+  download('wallet-transactions-' + todayISO() + '.csv', '\uFEFF' + csv, 'text/csv;charset=utf-8');
+}
+
+async function importJSON(file) {
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch (e) {
+    alert('This file is not valid JSON.'); return;
+  }
+
+  const list = Array.isArray(data) ? data : (data && Array.isArray(data.transactions) ? data.transactions : null);
+  if (!list) { alert('No transactions found in this file.'); return; }
+
+  const cm = catMap();
+  let n = 0;
+
+  for (const t of list) {
+    const amount = Number(t.amount);
+    if (!isFinite(amount) || amount <= 0 || !t.date) continue;
+    const type = t.type === 'income' ? 'income' : 'expense';
+    const cat = t.category || (type === 'income' ? 'other-i' : 'other-e');
+    await dbAdd({
+      type,
+      amount: Math.round(amount * 100) / 100,
+      category: cat,
+      catName: t.catName || (cm[cat] ? cm[cat].name : 'Other'),
+      catIcon: t.catIcon || (cm[cat] ? cm[cat].icon : '📦'),
+      note: t.note || '',
+      date: t.date,
+      created: t.created || Date.now()
+    });
+    n++;
+  }
+
+  await load();
+  renderAdmin();
+  alert('Imported ' + n + ' transaction(s).');
+}
+
+async function wipeTransactions() {
+  if (!confirm('Delete ALL transactions?\nThis cannot be undone.')) return;
+  await dbClearTx();
+  await load();
+  renderAdmin();
+}
+
+async function resetEverything() {
+  if (!confirm('Reset EVERYTHING (transactions, categories, currency, PIN)?')) return;
+  if (!confirm('Are you absolutely sure? This cannot be undone.')) return;
+
+  await dbClearTx();
+  await clearSettings();
+
+  state.currency = 'USD';
+  state.pin = '1234';
+  state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+  fmtCurrency = null;
+  adminUnlocked = false;
+
+  buildCategories('expense');
+  await load();
+  closeAdmin();
+}
+
+async function changePin() {
+  const v = $('#newPin').value.trim();
+  if (!/^\d{4,8}$/.test(v)) {
+    alert('PIN must be 4 to 8 digits.'); return;
+  }
+  await setSetting('pin', v);
+  state.pin = v;
+  $('#newPin').value = '';
+  alert('Admin PIN updated.');
+}
+
+/* =========================================================
+   9. WIRING
+   ========================================================= */
+function wire() {
+  /* tabs */
+  $$('.tab').forEach(btn => btn.addEventListener('click', () => {
+    $$('.tab').forEach(b => b.classList.toggle('active', b === btn));
+    const isTx = btn.dataset.tab === 'tx';
+    $('#view-tx').hidden = !isTx;
+    $('#view-stats').hidden = isTx;
+  }));
+
+  /* filters */
+  $$('.filter').forEach(btn => btn.addEventListener('click', () => {
+    $$('.filter').forEach(b => b.classList.toggle('active', b === btn));
+    filter = btn.dataset.filter;
+    renderList();
+  }));
+
+  /* delete transaction */
+  $('#list').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-del]');
+    if (btn) removeTx(Number(btn.dataset.del));
+  });
+
+  /* add sheet */
+  $('#fab').addEventListener('click', openSheet);
+  $('#cancel').addEventListener('click', closeSheet);
+  backdrop.addEventListener('click', closeSheet);
+
+  $$('.seg-btn').forEach(btn =>
+    btn.addEventListener('click', () => setType(btn.dataset.type))
+  );
+
+  $('#form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const raw = $('#amount').value.replace(/\s/g, '').replace(',', '.');
+    const amount = parseFloat(raw);
+    if (!isFinite(amount) || amount <= 0) {
+      alert('Please enter a valid amount greater than 0.');
+      return;
+    }
+
+    const catId = $('#category').value;
+    const cm = catMap();
+    const cat = cm[catId] || { name: 'Other', icon: '📦' };
+
+    await dbAdd({
+      type: currentType,
+      amount: Math.round(amount * 100) / 100,
+      category: catId,
+      catName: cat.name,
+      catIcon: cat.icon,
+      note: $('#note').value.trim(),
+      date: $('#date').value || todayISO(),
+      created: Date.now()
+    });
+
+    closeSheet();
+    await load();
+  });
+
+  /* admin open / close */
+  $('#adminBtn').addEventListener('click', openAdmin);
+  $('#adminClose').addEventListener('click', closeAdmin);
+  $('#pinSubmit').addEventListener('click', tryUnlock);
+  $('#pinInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); tryUnlock(); }
+  });
+
+  /* admin: currency */
+  $('#saveCurrency').addEventListener('click', applyCurrency);
+
+  /* admin: categories */
+  $('#addCat').addEventListener('click', addCategory);
+  $('#newCatName').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addCategory(); }
+  });
+  $('#catList').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-cat]');
+    if (btn) deleteCategory(btn.dataset.cat, btn.dataset.type);
+  });
+
+  /* admin: data */
+  $('#exportJson').addEventListener('click', exportJSON);
+  $('#exportCsv').addEventListener('click', exportCSV);
+  $('#importBtn').addEventListener('click', () => $('#importFile').click());
+  $('#importFile').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) await importJSON(file);
+    e.target.value = '';
+  });
+  $('#wipeTx').addEventListener('click', wipeTransactions);
+  $('#resetAll').addEventListener('click', resetEverything);
+
+  /* admin: security */
+  $('#savePin').addEventListener('click', changePin);
+}
+
+/* =========================================================
+   10. START
+   ========================================================= */
+(async function init() {
+  try {
+    await openDB();
+  } catch (err) {
+    document.body.innerHTML =
+      '<div class="empty">Your browser does not support IndexedDB,<br>so the wallet cannot store data.</div>';
+    console.error(err);
+    return;
+  }
+
+  await loadSettings();
+  buildCategories('expense');
+  $('#date').value = todayISO();
+
+  wire();
+  await load();
+})();
+</script>
+</body>
+</html>
